@@ -1,10 +1,6 @@
 --[[
-================================================================================
  enemy_spawn_points.lua
- Custom WML tag: [setup_enemy_random_spawn_points]
- Target: Battle for Wesnoth 1.20
-================================================================================
-
+ 
  WHAT IT DOES
    Scatters enemy units over random hexes of your choice, and can top those
    hexes back up every few turns when the units on them have been killed or
@@ -19,9 +15,7 @@
         respawn_interval_turns turns it puts a new unit on any of them that
         are empty, and leaves the occupied ones alone.
 
---------------------------------------------------------------------------------
  LOADING
---------------------------------------------------------------------------------
    Load the file from a preload event. Preload also runs when a save is
    loaded, so the tag keeps working after loading:
 
@@ -32,9 +26,7 @@
          [/lua]
      [/event]
 
---------------------------------------------------------------------------------
  SYNTAX
---------------------------------------------------------------------------------
    Can be placed inside any [event] (prestart, start, turn N, etc.).
 
      [setup_enemy_random_spawn_points]
@@ -56,9 +48,7 @@
          [/enemy_metadata]
      [/setup_enemy_random_spawn_points]
 
---------------------------------------------------------------------------------
  KEYS
---------------------------------------------------------------------------------
    enemy_types              The only key you must set. A comma-separated list
                             of unit types, e.g. "Orcish Grunt,Wolf Rider,Troll
                             Whelp". Each unit gets a random type from the list.
@@ -86,9 +76,7 @@
                             on turn 2 with an interval of 3, checks happen on
                             turns 5, 8, 11 and so on.
 
---------------------------------------------------------------------------------
  [enemy_metadata] (optional)
---------------------------------------------------------------------------------
    side                     The side that owns the spawned units. Default: 2.
 
    [modifications]          Copied onto every spawned unit as written, e.g.
@@ -97,9 +85,7 @@
    [status]                 Copied onto every spawned unit as written, e.g.
                             guardian=yes or hidden=yes.
 
---------------------------------------------------------------------------------
  EXAMPLE
---------------------------------------------------------------------------------
      [event]
          name=prestart
          [setup_enemy_random_spawn_points]
@@ -121,9 +107,7 @@
          [/setup_enemy_random_spawn_points]
      [/event]
 
---------------------------------------------------------------------------------
  THINGS TO WATCH OUT FOR
---------------------------------------------------------------------------------
    * Clear "esp_groups" between scenarios. The spawn groups are kept in that
      WML variable, and it carries over into the next scenario of a campaign,
      so old groups would keep respawning there. Clear it yourself:
@@ -160,9 +144,7 @@
      top of them. For exact traits, add random_traits=no to the cfg in
      try_spawn().
 
---------------------------------------------------------------------------------
  GOOD TO KNOW
---------------------------------------------------------------------------------
    * You can use the tag several times. Each call is its own group with its
      own side, types, interval and hexes.
 
