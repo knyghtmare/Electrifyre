@@ -5,29 +5,30 @@
  Target: Battle for Wesnoth 1.20
 ================================================================================
 
- DESCRIPTION
-   Spawns enemy units on a random selection of matching hexes, and
-   (optionally) refills those hexes when they become empty, at a fixed turn
-   interval.
+ WHAT IT DOES
+   Scatters enemy units over random hexes of your choice, and can top those
+   hexes back up every few turns when the units on them have been killed or
+   have moved away.
 
-   When the tag fires it:
-     1. Collects all EMPTY hexes matching x=, y= and terrain=, then picks
-        number= of them at random (default 30).
-     2. Spawns one unit on each chosen hex, choosing the type from enemy_types
-        at random.
-     3. If allow_respawn=yes, registers the chosen hexes and checks them every
-        respawn_interval_turns turns, spawning a fresh unit on each hex that
-        is empty (occupied hexes are left alone).
+   When the tag runs, it:
+     1. Finds the empty hexes that match x=, y= and terrain=, and picks
+        number= of them at random (30 if you don't say).
+     2. Puts one unit on each picked hex, with the type chosen at random from
+        enemy_types.
+     3. If allow_respawn=yes, remembers those hexes. Every
+        respawn_interval_turns turns it puts a new unit on any of them that
+        are empty, and leaves the occupied ones alone.
 
 --------------------------------------------------------------------------------
  LOADING
 --------------------------------------------------------------------------------
-   Load this file from a preload event (it also fires when a save is loaded):
+   Load the file from a preload event. Preload also runs when a save is
+   loaded, so the tag keeps working after loading:
 
      [event]
          name=preload
          [lua]
-             code = << wesnoth.dofile("~add-ons/YOUR_ADDON/lua/enemy_spawn_points.lua") >>
+             code = << wesnoth.dofile("~add-ons/Electrifyre/lua/enemy_spawn_points.lua") >>
          [/lua]
      [/event]
 
@@ -58,46 +59,43 @@
 --------------------------------------------------------------------------------
  KEYS
 --------------------------------------------------------------------------------
-   enemy_types              REQUIRED. Comma-separated list of unit type ids,
-                            e.g. "Orcish Grunt,Wolf Rider,Troll Whelp".
-                            Each spawned unit's type is picked at random from
-                            this list. Raises a WML error if missing or empty.
+   enemy_types              The only key you must set. A comma-separated list
+                            of unit types, e.g. "Orcish Grunt,Wolf Rider,Troll
+                            Whelp". Each unit gets a random type from the list.
+                            Leaving it out (or empty) stops with a WML error.
 
-   x, y                     Optional. Standard Wesnoth location ranges, e.g.
-                            "10-20" or "3,5,8-12".
-                            Default: 1-99 for both (i.e. the whole map).
+   x, y                     Where to look, as normal Wesnoth location lists,
+                            e.g. "10-20" or "3,5,8-12".
+                            Default: 1-99 for both, which covers the whole map.
 
-   terrain                  Optional. Terrain code list, e.g. "Hh, Mm".
+   terrain                  Which terrains to use, e.g. "Hh, Mm".
                             Default: any terrain.
 
-   number                   Optional. How many hexes to pick at random from the
-                            matching hexes. Default: 30.
-                            If fewer matching empty hexes exist than number,
-                            all of them are used. number=0 spawns nothing.
-                            The chosen hexes are fixed at setup and are the
-                            ones refilled on respawn checks.
+   number                   How many hexes to pick. Default: 30.
+                            Hexes that already hold a unit when the tag runs
+                            are skipped. If fewer empty hexes match than you
+                            asked for, all of them are used. 0 spawns nothing.
 
-   allow_respawn            Optional. yes/no. Default: yes.
-                            If no, the hexes are filled once and never checked
-                            again, and respawn_interval_turns does nothing.
+   allow_respawn            yes or no. Default: yes.
+                            With no, the hexes are filled once and never
+                            checked again.
 
-   respawn_interval_turns   Optional. Default: 3. Minimum effective value: 1.
-                            Counted from the turn the tag fired. If the tag
-                            fired on turn T, respawn checks run on turns
-                            T+N, T+2N, T+3N, ...
-                            On each check, every registered hex that is empty
-                            gets a fresh unit; occupied hexes do nothing.
+   respawn_interval_turns   How many turns between respawn checks. Default: 3.
+                            Anything below 1 is treated as 1.
+                            Turns are counted from when the tag ran. If it ran
+                            on turn 2 with an interval of 3, checks happen on
+                            turns 5, 8, 11 and so on.
 
 --------------------------------------------------------------------------------
- [enemy_metadata] (optional sub-tag)
+ [enemy_metadata] (optional)
 --------------------------------------------------------------------------------
-   side                     Side that owns the spawned units. Default: 2.
+   side                     The side that owns the spawned units. Default: 2.
 
-   [modifications]          Copied onto every spawned unit exactly as given,
-                            e.g. {TRAIT_STRONG}, objects, advancements.
+   [modifications]          Copied onto every spawned unit as written, e.g.
+                            {TRAIT_STRONG}, objects or advancements.
 
-   [status]                 Copied onto every spawned unit exactly as given,
-                            e.g. guardian=yes, hidden=yes.
+   [status]                 Copied onto every spawned unit as written, e.g.
+                            guardian=yes or hidden=yes.
 
 --------------------------------------------------------------------------------
  EXAMPLE
@@ -124,28 +122,15 @@
      [/event]
 
 --------------------------------------------------------------------------------
- NOTES
+ THINGS TO WATCH OUT FOR
 --------------------------------------------------------------------------------
-   * Fixed hex list: the number= hexes are picked ONCE when the tag fires. Later
-     terrain changes do not add or remove hexes, and the picks never change.
-
-   * Occupied at setup: hexes already occupied when the tag fires are not
-     eligible, so you get number= spawns (or every empty matching hex, if
-     there are fewer).
-
-   * Multiple tags: each call registers an independent group with its own
-     side, types, interval and hex list.
-
-   * Saves: all state lives in the WML variable array "esp_groups" and the
-     respawn handler is a dynamic event (id=esp_respawn_handler), so it
-     survives save/load. Do not use the variable name "esp_groups" elsewhere.
-
-   * Cleanup between scenarios: "esp_groups" is a WML variable, so it carries
-     over into the next scenario of a campaign. Clear it manually:
+   * Clear "esp_groups" between scenarios. The spawn groups are kept in that
+     WML variable, and it carries over into the next scenario of a campaign,
+     so old groups would keep respawning there. Clear it yourself:
 
        - At the start of every scenario that uses the tag, BEFORE the setup
-         call (safe on retry and on save load, since prestart does not fire
-         when loading a save):
+         call (safe on retry and on loading a save, since prestart does not
+         run when a save is loaded):
 
            [event]
                name=prestart
@@ -157,9 +142,9 @@
                [/setup_enemy_random_spawn_points]
            [/event]
 
-       - Optionally also at scenario end, so the carryover save is clean
-         (scenario_end is an undocumented event that fires right after
-         victory/defeat; it does not fire if the player quits to the menu):
+       - Optionally at scenario end as well, so the save carried into the
+         next scenario is clean. scenario_end runs right after victory or
+         defeat, but not if the player quits to the menu:
 
            [event]
                name=scenario_end
@@ -168,18 +153,27 @@
                [/clear_variable]
            [/event]
 
-   * Internal tag: [esp_process_respawns] is called by the handler event.
-     Do not call it yourself.
+   * The hexes are picked once. Later terrain changes don't add or remove
+     hexes, and the picks never change.
 
-   * Traits: [unit] rolls random traits by default, so {TRAIT_STRONG} stacks
-     with them. For exact traits, add random_traits=no to the cfg in
+   * Traits: units get random traits as usual, so {TRAIT_STRONG} is added on
+     top of them. For exact traits, add random_traits=no to the cfg in
      try_spawn().
 
-   * Large areas: with the default x/y of 1-99 and no terrain filter, the whole
-     map is eligible, but only number= hexes (default 30) get a unit.
+--------------------------------------------------------------------------------
+ GOOD TO KNOW
+--------------------------------------------------------------------------------
+   * You can use the tag several times. Each call is its own group with its
+     own side, types, interval and hexes.
 
-   * Random choice uses mathx.random_choice, so it is multiplayer and
-     replay safe.
+   * The respawn handler is a dynamic event (id=esp_respawn_handler) and the
+     groups live in "esp_groups", so both survive save and load. Don't use
+     that variable name for anything else.
+
+   * [esp_process_respawns] is internal, called by the handler. Don't call it
+     yourself.
+
+   * Random choices use mathx, so they are safe in multiplayer and replays.
 ================================================================================
 --]]
 
@@ -227,21 +221,21 @@ function wml_actions.setup_enemy_random_spawn_points(cfg)
 
     local meta = wml.get_child(cfg, "enemy_metadata") or {}
 
-    -- Collect candidate hexes (terrain optional, x/y default to whole map)
+    -- Candidate hexes: terrain is optional, x/y default to the whole map
     local locs = wesnoth.map.find {
         x = cfg.x or "1-99",
         y = cfg.y or "1-99",
         terrain = cfg.terrain,
     }
 
-    -- Only empty hexes are eligible
+    -- Only empty hexes can be picked
     local candidates = {}
     for _, loc in ipairs(locs) do
         local x, y = loc[1] or loc.x, loc[2] or loc.y
         if not wesnoth.units.get(x, y) then candidates[#candidates + 1] = { x, y } end
     end
 
-    -- Pick number= hexes at random (partial Fisher-Yates; MP/replay safe)
+    -- Pick number= hexes (partial Fisher-Yates; mathx keeps it MP/replay safe)
     local n = math.min(math.max(0, math.floor(tonumber(cfg.number) or 30)), #candidates)
     for i = 1, n do
         local j = mathx.random(i, #candidates)
@@ -265,7 +259,7 @@ function wml_actions.setup_enemy_random_spawn_points(cfg)
     local status = wml.get_child(meta, "status")
     if status then g[#g + 1] = { "status", status } end
 
-    -- Initial spawn: every empty matching hex gets a unit
+    -- Occupied hexes were already excluded, so every picked hex gets a unit
     for i = 1, #xs do try_spawn(g, xs[i], ys[i], types) end
 
     if g.allow_respawn then
@@ -273,7 +267,7 @@ function wml_actions.setup_enemy_random_spawn_points(cfg)
         groups[#groups + 1] = g
         wml.array_access.set(ARRAY, groups)
 
-        -- Registered once (same id is never duplicated); saved with the game
+        -- Same id is never registered twice; saved with the game
         wml_actions.event {
             name = "new turn",
             id   = "esp_respawn_handler",
