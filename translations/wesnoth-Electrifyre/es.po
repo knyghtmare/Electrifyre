@@ -1977,7 +1977,7 @@ msgstr "Enfrenta las cuevas en grupos de tres o cuatro unidades."
 #: Electrifyre/scenarios/07A_Realm_of_Stings.cfg:316
 #: Electrifyre/scenarios/08A_Enemy_of_My_Enemy.cfg:428
 #: Electrifyre/scenarios/09A_Bastion_of_the_Forgotten.cfg:365
-msgid "Recall costs are a fraction of the recruit cost."
+msgid "Recall costs have been standardized by Unit Level."
 msgstr "El costo de reincorporar es una fracción del costo de reclutar."
 
 #. [note]
